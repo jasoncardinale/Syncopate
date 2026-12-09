@@ -10,6 +10,7 @@ fn main() -> std::io::Result<()> {
     loop {
         // Receive data from the sender
         let (size, sender) = socket.recv_from(&mut buffer)?;
-        println!("{sender}: {:?}", &buffer[..size]);
+
+        socket.send_to(&buffer[..size], sender)?;
     }
 }
