@@ -6,7 +6,7 @@ use std::{
 
 use ringbuf::{
     HeapRb,
-    traits::{Observer, Producer, Split},
+    traits::{Consumer, Observer, Producer, Split},
 };
 
 use crate::{
@@ -25,8 +25,8 @@ const TONE_DURATION_SECONDS: u32 = 3;
 // The number of packets to buffer while receiving audio
 const QUEUE_CAPACITY_PACKETS: usize = 16;
 
-pub fn send(peer: &str) -> io::Result<()> {
-    let socket = network::sender(peer)?;
+pub fn send(address: &str) -> io::Result<()> {
+    let socket = network::sender(address)?;
 
     // 48,000 samples/sec divided by 128 samples/packet = 375 packets/sec
     let packets_per_second = SAMPLE_RATE / SAMPLES_PER_PACKET as u32;
@@ -60,6 +60,25 @@ pub fn send(peer: &str) -> io::Result<()> {
     Ok(())
 }
 
+pub fn send_instrument(address: &str) -> io::Result<()> {
+    let socket = network::sender(address)?;
+
+    // We implemented capture() such that it writes complete packets
+    // so we can now loop through and send
+    let queue = HeapRb::<Packet>::new(QUEUE_CAPACITY_PACKETS);
+    let (writer, mut reader) = queue.split();
+    let _stream = device::capture(writer);
+
+    loop {
+        if let Some(packet) = reader.try_pop() {
+            socket.send(&packet.encode())?;
+        } else {
+            // Wait for packet
+            thread::sleep(std::time::Duration::from_micros(100));
+        }
+    }
+}
+
 pub fn receive(address: &str) -> io::Result<()> {
     let socket = network::receiver(address)?;
 
@@ -69,7 +88,7 @@ pub fn receive(address: &str) -> io::Result<()> {
     // Start playback and hold stream open with a variable reference
     let _stream = device::play(reader);
 
-    let mut bytes = [0u8; PACKET_BYTES];
+    let mut bytes = [0u8; 65_535];
     loop {
         // Wait for a single UDP datagram
         let (size, _) = socket.recv_from(&mut bytes)?;

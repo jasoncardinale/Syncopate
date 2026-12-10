@@ -15,7 +15,7 @@ impl Packet {
         let mut bytes = [0; PACKET_BYTES];
 
         // The first four bytes hold the sequence number
-        // Big-endian means the most significant byte comes first
+        // Most significant byte comes first
         bytes[..4].copy_from_slice(&self.sequence.to_be_bytes());
 
         // Each pair of bytes holds one 16-bit sample
