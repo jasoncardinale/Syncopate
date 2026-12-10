@@ -59,3 +59,28 @@ pub fn send(peer: &str) -> io::Result<()> {
 
     Ok(())
 }
+
+pub fn receive(address: &str) -> io::Result<()> {
+    let socket = network::receiver(address)?;
+
+    let queue = HeapRb::<i16>::new(QUEUE_CAPACITY_PACKETS * SAMPLES_PER_PACKET);
+    let (mut writer, reader) = queue.split();
+
+    // Start playback and hold stream open with a variable reference
+    let _stream = device::play(reader);
+
+    let mut bytes = [0u8; PACKET_BYTES];
+    loop {
+        // Wait for a single UDP datagram
+        let (size, _) = socket.recv_from(&mut bytes)?;
+
+        // Skip if queue can't fit the packet or the packet is malformed
+        if size != PACKET_BYTES || writer.vacant_len() < SAMPLES_PER_PACKET {
+            continue;
+        }
+
+        if let Some(packet) = Packet::decode(&bytes[..size]) {
+            writer.push_slice(&packet.samples);
+        }
+    }
+}
