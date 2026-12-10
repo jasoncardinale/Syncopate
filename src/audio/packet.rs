@@ -1,3 +1,5 @@
+use cpal::Sample;
+
 pub const SAMPLES_PER_PACKET: usize = 128;
 
 // The sequence number takes 4 bytes, and each sample takes 2 bytes = 260 bytes of UDP payload
@@ -17,7 +19,26 @@ impl Packet {
         // Big-endian means the most significant byte comes first
         bytes[..4].copy_from_slice(&self.sequence.to_be_bytes());
 
-        let pairs = bytes[4..].chunks_exact_mut(2);
-        for (sample, pair) in self.sam
+        // Each pair of bytes holds one 16-bit sample
+        for (sample, pair) in self.samples.iter().zip(bytes[4..].chunks_exact_mut(2)) {
+            pair.copy_from_slice(&sample.to_be_bytes());
+        }
+
+        bytes
+    }
+
+    pub fn decode(bytes: &[u8]) -> Option<Self> {
+        if bytes.len() != PACKET_BYTES {
+            return None;
+        }
+
+        let sequence = u32::from_be_bytes(bytes[..4].try_into().ok()?);
+        let mut samples = [0; SAMPLES_PER_PACKET];
+
+        for (sample, pair) in samples.iter_mut().zip(bytes[4..].chunks_exact(2)) {
+            *sample = i16::from_be_bytes(pair.try_into().ok()?);
+        }
+
+        Some(Self { sequence, samples })
     }
 }
