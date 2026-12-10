@@ -1,5 +1,3 @@
-use cpal::Sample;
-
 pub const SAMPLES_PER_PACKET: usize = 128;
 
 // The sequence number takes 4 bytes, and each sample takes 2 bytes = 260 bytes of UDP payload
