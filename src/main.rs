@@ -1,6 +1,20 @@
+use std::{env, io};
+
 mod audio;
 mod network;
 
-fn main() {
-    println!("Hello, world!");
+fn main() -> io::Result<()> {
+    let mut args = env::args().skip(1);
+    let mode = args.next();
+    let action = args.next();
+
+    let address = args.next().unwrap_or_else(|| "127.0.0.1:9001".into());
+
+    match (mode.as_deref(), action.as_deref()) {
+        (Some("audio"), Some("send")) => audio::send(&address),
+        (Some("audio"), Some("receive")) => audio::receive(&address),
+        _ => Err(io::Error::other(
+            "Usage: cargo run -- audio <send|receive> [ip:port]",
+        )),
+    }
 }
