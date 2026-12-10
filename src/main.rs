@@ -13,8 +13,9 @@ fn main() -> io::Result<()> {
     match (mode.as_deref(), action.as_deref()) {
         (Some("audio"), Some("send")) => audio::send(&address),
         (Some("audio"), Some("receive")) => audio::receive(&address),
+        (Some("audio"), Some("stream")) => audio::send_instrument(&address),
         _ => Err(io::Error::other(
-            "Usage: cargo run -- audio <send|receive> [ip:port]",
+            "Usage: cargo run -- audio <send|receive|stream> [ip:port]",
         )),
     }
 }
