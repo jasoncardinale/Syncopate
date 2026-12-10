@@ -28,10 +28,6 @@ impl Packet {
     }
 
     pub fn decode(bytes: &[u8]) -> Option<Self> {
-        if bytes.len() != PACKET_BYTES {
-            return None;
-        }
-
         let sequence = u32::from_be_bytes(bytes[..4].try_into().ok()?);
         let mut samples = [0; SAMPLES_PER_PACKET];
 
