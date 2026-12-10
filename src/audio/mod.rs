@@ -41,9 +41,9 @@ pub fn send(address: &str) -> io::Result<()> {
         let mut samples = [0; SAMPLES_PER_PACKET];
 
         // Same sine calculation as in sine.rs, but this time we fill a packet
-        for pcm in &mut samples {
+        for sample_slot in &mut samples {
             let sample = (TAU * phase).sin() * AMPLITUDE;
-            *pcm = device::quantize(sample);
+            *sample_slot = device::quantize(sample);
 
             phase += FREQUENCY / SAMPLE_RATE as f32;
             phase = phase.fract();

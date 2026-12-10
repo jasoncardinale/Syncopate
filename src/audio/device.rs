@@ -38,10 +38,10 @@ pub fn play(mut reader: HeapCons<i16>) -> cpal::Stream {
             move |output: &mut [f32], _| {
                 for frame in output.chunks_mut(channels) {
                     // We take one mono sample for simplicity
-                    let pcm = reader.try_pop().unwrap_or(0);
+                    let sample_i16 = reader.try_pop().unwrap_or(0);
 
                     // Convert from i16 back to f32
-                    let sample = pcm as f32 / 32768.0;
+                    let sample = sample_i16 as f32 / 32768.0;
                     frame.fill(sample);
                 }
             },
